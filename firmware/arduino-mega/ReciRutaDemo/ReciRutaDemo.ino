@@ -781,7 +781,7 @@ void actualizarBotella() {
   Serial.println(F(" cm"));
   cancelarReposo();
   mostrarCara(CaraReci::Movimiento);
-  mostrarLcd("Analizando residuo", "No lo retires");
+  mostrarLcd("Analizando...", "No lo retires");
 }
 
 long distanciaTraseraCm() {
@@ -1069,10 +1069,10 @@ void mostrarSaludoEsp32(const char* nombre) {
 bool procesarComandoCompacto(char* entrada) {
   if (es(entrada, "@S")) {
     mostrarCara(CaraReci::Lista);
-    mostrarLcd("Hola, soy RECI", "Preparando camara");
+    mostrarLcd("Hola, soy RECI", "Iniciando camara");
   } else if (es(entrada, "@R")) {
     mostrarCara(CaraReci::Lista);
-    mostrarLcd("Hola, soy Reci", "Envia C para leer");
+    mostrarLcd("Hola, soy Reci", "Pon tu botella");
   } else if (es(entrada, "@H")) {
     mostrarCara(CaraReci::Feliz);
     mostrarLcd("Hola, soy RECI", "Recicla y gana");
@@ -1082,7 +1082,7 @@ bool procesarComandoCompacto(char* entrada) {
   } else if (es(entrada, "@A")) {
     cancelarReposo();
     mostrarCara(CaraReci::Movimiento);
-    mostrarLcd("Analizando residuo", "No lo retires");
+    mostrarLcd("Analizando...", "No lo retires");
   } else if (es(entrada, "@U")) {
     mostrarCara(CaraReci::Alerta);
     mostrarLcd("No estoy seguro", "Intenta de nuevo");
@@ -1372,7 +1372,7 @@ void procesarPulsoEsp(unsigned long duracion) {
   } else if (coincidePulsoEsp(duracion, kPulsoAnalizarMs)) {
     cancelarReposo();
     mostrarCara(CaraReci::Movimiento);
-    mostrarLcd("Analizando residuo", "No lo retires");
+    mostrarLcd("Analizando...", "No lo retires");
   } else if (coincidePulsoEsp(duracion, kPulsoDesconocidoMs)) {
     mostrarCara(CaraReci::Alerta);
     mostrarLcd("No estoy seguro", "Intenta de nuevo");
