@@ -36,8 +36,8 @@ constexpr uint8_t kDerIn4 = 13;
 // Sentido de cada motor por separado. Si con F una rueda gira hacia atrás,
 // cambia SOLO la constante de ese par de pines. Para saber qué rueda mueve
 // cada par, escribe MOTORES en el Monitor Serial (con las ruedas levantadas).
-constexpr bool kInvertirIzqA = true;   // D5/D6
-constexpr bool kInvertirIzqB = true;   // D7/D8
+constexpr bool kInvertirIzqA = false;  // D5/D6
+constexpr bool kInvertirIzqB = false;  // D7/D8
 constexpr bool kInvertirDerA = false;  // D9/D10
 constexpr bool kInvertirDerB = true;   // D11/D13
 constexpr unsigned long kPruebaMotorMs = 2000UL;
@@ -50,7 +50,8 @@ constexpr uint8_t kServoCompuertaPin = 3;
 constexpr uint8_t kServoCentro = 65;     // en 90 quedaba girado a la derecha
 constexpr uint8_t kServoIzquierda = 20;  // 30 se quedaba corto (prueba 2026-11-08)
 constexpr uint8_t kServoDerecha = 110;  // 100 a veces no alcanzaba a mover la bandeja (prueba 2026-11-08)
-constexpr unsigned long kCompuertaAbiertaMs = 2000UL;
+// 4 s: deja leer el material en la LCD y da tiempo a que la botella caiga.
+constexpr unsigned long kCompuertaAbiertaMs = 4000UL;
 // Después de reciclar, la LCD pide escanear el QR y la OLED lo muestra este
 // tiempo; luego RECI vuelve solo al saludo, listo para otra botella.
 constexpr unsigned long kMostrarPremiosMs = 10000UL;
@@ -559,6 +560,9 @@ void actualizarReposo() {
 
 void irAPunto(Punto solicitado);
 
+// @L llega con la compuerta abierta; se muestra al cerrarla.
+bool puntosAgregados = false;
+
 bool abrirCompuerta(CompuertaActiva solicitada) {
   // Las tapas solo se abren cuando RECI está quieto en una parada.
   if (modo != Modo::Detenido) {
@@ -572,15 +576,16 @@ bool abrirCompuerta(CompuertaActiva solicitada) {
 
   if (solicitada == CompuertaActiva::Vidrio) {
     servoCompuerta.write(kServoDerecha);
-    mostrarLcd("Vidrio", "Girando derecha");
+    mostrarLcd("Es VIDRIO!", "Gira derecha");
     informar(F("COMPUERTA: vidrio, gira a la derecha."));
   } else {
     servoCompuerta.write(kServoIzquierda);
-    mostrarLcd("Plastico", "Girando izquierda");
+    mostrarLcd("Es PLASTICO!", "Gira izquierda");
     informar(F("COMPUERTA: plastico, gira a la izquierda."));
   }
 
   cancelarReposo();
+  puntosAgregados = false;
   compuertaActiva = solicitada;
   cerrarCompuertaEn = millis() + kCompuertaAbiertaMs;
   mostrarCara(CaraReci::Feliz);
@@ -596,6 +601,9 @@ void actualizarCompuerta() {
   // actualizarReposo() vuelve al saludo.
   if (qrVisible) {
     mostrarLcd("Escanea tu QR", "para tus premios");
+  } else if (puntosAgregados) {
+    mostrarCara(CaraReci::Feliz);
+    mostrarLcd("Gracias!", "Puntos agregados");
   } else {
     mostrarCara(CaraReci::Feliz);
     mostrarLcd("Gracias!", "Sigue reciclando");
@@ -1084,13 +1092,21 @@ bool procesarComandoCompacto(char* entrada) {
   } else if (es(entrada, "@V")) {
     abrirCompuerta(CompuertaActiva::Vidrio);
   } else if (es(entrada, "@L")) {
-    mostrarLcd("Gracias!", "Puntos agregados");
+    // Con la compuerta abierta la LCD muestra el material; esto va al cerrar.
+    puntosAgregados = true;
+    if (compuertaActiva == CompuertaActiva::Ninguna) {
+      mostrarLcd("Gracias!", "Puntos agregados");
+    }
   } else if (es(entrada, "@O")) {
     mostrarLcd("Gracias!", "Tapa abierta");
   } else if (empiezaCon(entrada, "@G:")) {
     mostrarSaludoEsp32(entrada + strlen("@G:"));
   } else if (empiezaCon(entrada, "@Q:")) {
-    mostrarLcd("Escanea tu QR", "para tus premios");
+    // Con la compuerta abierta la LCD sigue mostrando el material; al
+    // cerrarla actualizarCompuerta() pone "Escanea tu QR".
+    if (compuertaActiva == CompuertaActiva::Ninguna) {
+      mostrarLcd("Escanea tu QR", "para tus premios");
+    }
     mostrarQrReal(entrada + strlen("@Q:"));
     programarReposo(kMostrarPremiosMs);
   } else {
